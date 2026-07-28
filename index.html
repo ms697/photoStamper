@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#111827" />
+  <title>写真日付スタンプ</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<header><h1>写真日付スタンプ</h1><p>写真に日付・時刻・場所・文字を一括追加</p></header>
+<main>
+  <section class="card">
+    <h2>1. 写真を選ぶ</h2>
+    <div class="actions">
+      <label class="button primary">写真を選択<input id="files" type="file" accept="image/*" multiple hidden></label>
+      <label class="button">カメラで撮影<input id="camera" type="file" accept="image/*" capture="environment" hidden></label>
+      <button id="clear" class="button danger">すべて削除</button>
+    </div>
+    <p id="count">写真は選択されていません</p>
+    <div id="thumbs" class="thumbs"></div>
+  </section>
+
+  <section class="card grid">
+    <div>
+      <h2>2. 表示内容</h2>
+      <label>日付の種類
+        <select id="dateSource">
+          <option value="taken">撮影日時（EXIF）</option>
+          <option value="modified">ファイル日時</option>
+          <option value="now">現在日時</option>
+          <option value="custom">指定日時</option>
+        </select>
+      </label>
+      <label id="customWrap" hidden>指定日時<input id="customDate" type="datetime-local"></label>
+      <label>日付・時刻形式
+        <select id="format">
+          <option value="yyyy/MM/dd">2026/07/28</option>
+          <option value="yyyy年M月d日">2026年7月28日</option>
+          <option value="yyyy-MM-dd">2026-07-28</option>
+          <option value="MM/dd/yyyy">07/28/2026</option>
+          <option value="dd/MM/yyyy">28/07/2026</option>
+          <option value="yyyy/MM/dd HH:mm">2026/07/28 14:30</option>
+          <option value="yyyy年M月d日 HH:mm:ss">2026年7月28日 14:30:45</option>
+          <option value="custom">自由形式</option>
+        </select>
+      </label>
+      <label id="formatCustomWrap" hidden>自由形式<input id="formatCustom" value="yyyy/MM/dd HH:mm"></label>
+      <label><input id="showLocation" type="checkbox"> 場所を表示</label>
+      <label>場所の文字<input id="locationText" placeholder="例：愛媛県今治市 / 緯度,経度"></label>
+      <label>自由文<input id="caption" placeholder="例：工事前写真"></label>
+      <label>並び順
+        <select id="order">
+          <option value="date-location-caption">日付 → 場所 → 自由文</option>
+          <option value="caption-date-location">自由文 → 日付 → 場所</option>
+          <option value="location-date-caption">場所 → 日付 → 自由文</option>
+        </select>
+      </label>
+    </div>
+
+    <div>
+      <h2>3. 見た目</h2>
+      <label>書体
+        <select id="font">
+          <option value="system-ui, sans-serif">標準ゴシック</option>
+          <option value="serif">明朝体</option>
+          <option value="monospace">デジタル風</option>
+          <option value="cursive">手書き風</option>
+        </select>
+      </label>
+      <label>文字サイズ <output id="sizeOut">5</output>%<input id="fontSize" type="range" min="2" max="15" value="5"></label>
+      <label>文字色<input id="color" type="color" value="#ffffff"></label>
+      <label>透明度 <output id="opacityOut">100</output>%<input id="opacity" type="range" min="10" max="100" value="100"></label>
+      <label><input id="background" type="checkbox"> 背景を付ける</label>
+      <label>背景色<input id="bgColor" type="color" value="#000000"></label>
+      <label><input id="stroke" type="checkbox" checked> 縁取り</label>
+      <label>縁取り色<input id="strokeColor" type="color" value="#000000"></label>
+      <label><input id="shadow" type="checkbox" checked> 影</label>
+      <label><input id="underline" type="checkbox"> 下線</label>
+    </div>
+
+    <div>
+      <h2>4. 配置</h2>
+      <label>位置
+        <select id="position">
+          <option value="top-left">左上</option><option value="top-center">上中央</option><option value="top-right">右上</option>
+          <option value="center-left">左中央</option><option value="center">中央</option><option value="center-right">右中央</option>
+          <option value="bottom-left">左下</option><option value="bottom-center">下中央</option><option value="bottom-right" selected>右下</option>
+        </select>
+      </label>
+      <label>余白 <output id="paddingOut">3</output>%<input id="padding" type="range" min="0" max="15" value="3"></label>
+      <label>行間 <output id="lineOut">1.2</output><input id="lineHeight" type="range" min="10" max="20" value="12"></label>
+      <label>出力品質 <output id="qualityOut">92</output>%<input id="quality" type="range" min="50" max="100" value="92"></label>
+      <label>出力形式<select id="outputType"><option value="image/jpeg">JPEG</option><option value="image/png">PNG</option><option value="image/webp">WebP</option></select></label>
+      <label><input id="keepMetadataName" type="checkbox" checked> 元のファイル名を使用</label>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>5. プレビュー・保存</h2>
+    <canvas id="preview"></canvas>
+    <div class="actions">
+      <button id="refresh" class="button">プレビュー更新</button>
+      <button id="saveOne" class="button primary">表示中の1枚を保存</button>
+      <button id="saveAll" class="button primary">全写真をZIP保存</button>
+    </div>
+    <progress id="progress" value="0" max="100" hidden></progress>
+    <p id="status"></p>
+  </section>
+</main>
+<footer>写真データは端末内で処理され、サーバーへ送信されません。</footer>
+<script src="https://cdn.jsdelivr.net/npm/exifr/dist/lite.umd.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
